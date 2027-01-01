@@ -399,7 +399,7 @@ all('[data-s2]').forEach(b=>b.onclick=async()=>{const L=curLots().filter(l=>!cur
 // Tudo em mm, Z para cima, canto em 0,0,0. Peças especiais devolvem null.
 const WALL=1.45;
 // peça de 1 fileira não tem tubo embaixo: quem segura o pino é a parede, que avança até apertar o valor escolhido
-const slim=g=>WALL-g/2+ +$('one').value-(g-.05),holeR=()=>2.35+ +$('tgap').value/2;
+const slim=g=>WALL-g/2+ +$('one').value-(g-.05),holeR=()=>2.35+ +$('tgap').value/2,holeX=()=>cross(2.41+ +$('tgap').value/2,1.01+ +$('tgap').value/2);
 function ext(o,raw,len,map,holes=[]){const pts=raw.filter((p,i)=>{const a=raw[(i+raw.length-1)%raw.length],b=raw[(i+1)%raw.length];return Math.abs((p[0]-a[0])*(b[1]-a[1])-(p[1]-a[1])*(b[0]-a[0]))>1e-6});const sh=new THREE.Shape(pts.map(p=>new THREE.Vector2(...p)));for(const h of holes)sh.holes.push(h);const a=new THREE.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false,curveSegments:20}),g=a.index?a.toNonIndexed():a,p=g.attributes.position;for(let i=0;i<p.count;i+=3){const T=[0,1,2].map(j=>[p.getX(i+j),p.getY(i+j),p.getZ(i+j)]),eq=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<1e-5;if(!eq(T[0],T[1])&&!eq(T[1],T[2])&&!eq(T[0],T[2]))for(const q of T)o.push(map(...q))}}
 const ring2=(x,y,r,n=32)=>new THREE.Path(Array.from({length:n},(_,i)=>new THREE.Vector2(x+r*Math.cos(-i/n*2*Math.PI),y+r*Math.sin(-i/n*2*Math.PI)))),circ=(x,y,r,n=40)=>Array.from({length:n},(_,i)=>[x+r*Math.cos(i/n*2*Math.PI),y+r*Math.sin(i/n*2*Math.PI)]);
 const sideX=x0=>(a,b,c)=>[x0+c,a,b],wallY=y1=>(a,b,c)=>[a,y1-c,b],flat3=z0=>(a,b,c)=>[a,b,z0+c];
@@ -414,10 +414,10 @@ function round(N,H,g,studs,hole){const o=[],R=N*4-g,r=N===1?2.45+g/2:R-1.6;lathe
  const inR=(x,y,q)=>Math.hypot(x-R,y-R)+q<=R+.05;if(studs==='c')cyl(o,R,R,H-.2,H+1.7,2.55-g/2,0,40);else if(studs)for(const[i,j]of grid(N,N))if(N<3||inR(i*S+4-g,j*S+4-g,2.4))studAt(o,i,j,H,g);
  for(let i=1;i<N;i++)for(let j=1;j<N;j++)if(inR(i*S-g,j*S-g,5))cyl(o,i*S-g,j*S-g,0,H-1,3.305-g/2,2.45+g/2,40);return o}
 // perfil f(y): altura do topo; y=0 é o lado de trás
-function wedge(w,d,g,f,rows,H){const o=[],X=w*S-2*g,Y=d*S-2*g,t=WALL,st=Array.from({length:49},(_,i)=>Y*i/48),inn=y=>Math.min(f(Math.max(0,y-1.2)),f(y),f(Math.min(Y,y+1.2)))-1.2,top=st.map(y=>[y,f(y)]).reverse(),is=st.filter(y=>y>t&&y<Y-t&&inn(y)>.8);
- const ys=[t,...is],path=[[0,0],[t,0],...ys.map(y=>[y,Math.max(.8,inn(y))]),[ys[ys.length-1]+.01,0],[Y,0],...top];ext(o,path,X,sideX(0));const full=[[0,0],[Y,0],...top];ext(o,full,t,sideX(0));ext(o,full,t,sideX(X-t));
+function wedge(w,d,g,f,rows,H){const o=[],X=w*S-2*g,Y=d*S-2*g,t=d===1?slim(g):WALL,tx=w===1&&d>1?slim(g):WALL,st=Array.from({length:49},(_,i)=>Y*i/48),inn=d===1?y=>f(y)-.6:y=>Math.min(f(Math.max(0,y-1.2)),f(y),f(Math.min(Y,y+1.2)))-1.2,top=st.map(y=>[y,f(y)]).reverse(),is=st.filter(y=>y>t&&y<Y-t&&inn(y)>.8);
+ const ys=[t,...is];if(d===1)ys.push(Y-t);const path=[[0,0],[t,0],...ys.map(y=>[y,Math.max(.8,inn(y))]),[ys[ys.length-1]+.01,0],[Y,0],...top];ext(o,path,X,sideX(0));const full=[[0,0],[Y,0],...top];ext(o,full,tx,sideX(0));ext(o,full,tx,sideX(X-tx));
  for(let j=0;j<rows;j++)for(let i=0;i<w;i++)studAt(o,i,j,H,g);grip(o,w,d,g,(y,r)=>y+r>ys[ys.length-1]?0:Math.min(inn(y-r),inn(y+r))+.4);return o}
-function inverted(w,d,g,H){const o=[],X=w*S-2*g,Y=d*S-2*g,t=WALL,b=8-2*g;ext(o,[[0,0],[t,0],[t,H-1.5],[b-t,H-1.5],[b-t,0],[b,0],[Y,H-1.6],[Y,H],[0,H]],X,sideX(0));const full=[[0,0],[b,0],[Y,H-1.6],[Y,H],[0,H]];ext(o,full,t,sideX(0));ext(o,full,t,sideX(X-t));for(const[i,j]of grid(w,d))studAt(o,i,j,H,g);return o}
+function inverted(w,d,g,H){const o=[],X=w*S-2*g,Y=d*S-2*g,t=slim(g),tx=WALL,b=8-2*g;ext(o,[[0,0],[t,0],[t,H-1.5],[b-t,H-1.5],[b-t,0],[b,0],[Y,H-1.6],[Y,H],[0,H]],X,sideX(0));const full=[[0,0],[b,0],[Y,H-1.6],[Y,H],[0,H]];ext(o,full,tx,sideX(0));ext(o,full,tx,sideX(X-tx));for(const[i,j]of grid(w,d))studAt(o,i,j,H,g);return o}
 function holed(w,n,g){const H=9.6,o=[],X=w*S-2*g,Y=8-2*g,t=slim(g),e=.2,hs=Array.from({length:n},(_,i)=>n===w?i*S+4-g:(i+1)*S-g),c=5.6;box(o,0,0,H-1.2,X,Y,H);for(const y of[t,Y])ext(o,[[0,0],[X,0],[X,H-e],[0,H-e]],t,wallY(y),hs.map(x=>ring2(x,c,holeR())));box(o,0,t-e,0,t,Y-t+e,H-e);box(o,X-t,t-e,0,X,Y-t+e,H-e);for(const x of hs)ext(o,circ(x,c,3.3),Y-.1,wallY(Y-.05),[ring2(x,c,holeR())]);for(let i=0;i<w;i++)studAt(o,i,0,H,g);return o}
 function beam(o,n,g,vert){const r=3.75-g/2,pts=[];for(let i=0;i<=20;i++)pts.push([(n-1)*S+r*Math.sin(i/20*Math.PI),-r*Math.cos(i/20*Math.PI)]);for(let i=0;i<=20;i++)pts.push([-r*Math.sin(i/20*Math.PI),r*Math.cos(i/20*Math.PI)]);const map=vert?(a,b,c)=>[-b,a,c]:(a,b,c)=>[a,b,c];ext(o,pts,7.8-g,map,Array.from({length:n},(_,i)=>ring2(i*S,0,holeR())));return o}
 const cross=(a,b)=>[[a,-b],[a,b],[b,b],[b,a],[-b,a],[-b,b],[-a,b],[-a,-b],[-b,-b],[-b,-a],[b,-a],[b,-b]];
@@ -434,21 +434,21 @@ function shapeOf(raw,g){const s=raw.replace(/\s*(\[[^\]]*\]|\([^)]*\))/g,'').rep
  if(m=raw.match(/^Technic Brick 1 x (\d+)(?: with Pin Hole)?(?: \[(\d+) Pin Holes?\])?$/)){const w=+m[1],n=m[2]?+m[2]:1;return n===w||n===w-1?holed(w,n,g):null}
  if(m=s.match(/^Technic Beam 1 x (\d+) Thick$/))return beam([],+m[1],g);
  if(/^Technic Beam 3 x 5 L-Shape Thick$/.test(s))return beam(beam([],5,g),3,g,1);
- if(m=s.match(/^Technic Axle (\d+)( Notched)?$/)){const o=[];ext(o,cross(2.35-g/2,.9-g/4),m[1]*S-.3,(a,b,c)=>[c,a,b]);return o}
- if(m=s.match(/^Technic Pin( Long)? with(out)? Friction Ridges Lengthwise( |$)/)){if(/Stop|Axle/.test(s))return null;const L=m[1]?24:16,o=[];cyl(o,3,3,0,L,2.35-g/2,1.4,32);cyl(o,3,3,7.3,8.7,2.95,1.5,32);return o}
- if(/^Technic Bush$|^Technic Axle Connector Smooth/.test(s)){const o=[],h=new THREE.Path(cross(2.45+g/2,1+g/2).reverse().map(p=>new THREE.Vector2(...p)));ext(o,circ(0,0,3.7),/Bush/.test(s)?8:16,flat3(0),[h]);return o}
+ if(m=s.match(/^Technic Axle (\d+)( Notched)?$/)){const o=[];ext(o,cross(2.36-$('tgap').value/2,.85-$('tgap').value/2),m[1]*S-.3,(a,b,c)=>[c,a,b]);return o}
+ if(m=s.match(/^Technic Pin( Long)? with(out)? Friction Ridges Lengthwise( |$)/)){if(/Stop|Axle/.test(s))return null;const L=m[1]?24:16,o=[];cyl(o,3,3,0,L,2.42-$('tgap').value/2,1.4,32);cyl(o,3,3,7.3,8.7,2.95,1.5,32);return o}
+ if(/^Technic Bush$|^Technic Axle Connector Smooth/.test(s)){const o=[],h=new THREE.Path(holeX().reverse().map(p=>new THREE.Vector2(...p)));ext(o,circ(0,0,3.7),/Bush/.test(s)?8:16,flat3(0),[h]);return o}
  if(/^Cone 1 x 1/.test(s)){const o=[],R=4-g;lathe(o,R,R,[[2.45+g/2,0],[R,0],[R,1.6],[2.5,8.4],[2.5,9.6],[0,9.6],[0,2.2],[2.45+g/2,2.2]]);cyl(o,R,R,9.4,11.3,2.4-g/2,0,28);return o}
  if(m=s.match(/^Brick Special 1 x (\d) with (\d )?Studs? on (1|One) Side$/)){const w=+m[1],o=tray(w,1,9.6,g,grid(w,1));for(let i=0;i<w;i++)ext(o,circ(i*S+4-g,5.6,2.4-g/2,28),2,wallY(.3));return o}
  return null}
 // rodas e pneus: a medida vem do nome; o aro de cada pneu vem dos sets em que os dois aparecem juntos
 let TY={};
 const rim=(D,W)=>{const fl=Math.min(2,Math.max(.8,W*.12)),sd=Math.min(2,Math.max(.7,D*.06));return{R:D/2,fl,sd,seat:D/2-sd}};
-function wheel(D,W,s){const o=[],{R,fl,sd,seat}=rim(D,W),pin=/Wheels? Holder Pin/.test(s)||(D<=14.5&&!/Axle|Pin Hole/.test(s)),axle=!pin&&!/Pin Hole/.test(s)||/Axle/.test(s),b=pin?1.8:axle?3.3:2.45,hub=Math.min(seat-.1,Math.max(4.4,seat*.4)),dish=D>=17?Math.min(W*.4,6):0,ro=seat-1.6;
+function wheel(D,W,s){const o=[],{R,fl,sd,seat}=rim(D,W),pin=/Wheels? Holder Pin/.test(s)||(D<=14.5&&!/Axle|Pin Hole/.test(s)),axle=!pin&&!/Pin Hole/.test(s)||/Axle/.test(s),b=pin?1.8:axle?3.3:holeR(),hub=Math.min(seat-.1,Math.max(4.4,seat*.4)),dish=D>=17?Math.min(W*.4,6):0,ro=seat-1.6;
  const front=dish&&ro>hub+1?[[R,W-.6],[R-.6,W],[ro,W],[ro-.5,W-dish],[hub,W-dish],[hub,W-.4]]:[[R,W-.5],[R-.5,W]];
  const back=pin&&W>6.6?[[2.7,W],[2.7,6.4],[b,6.4]]:[[b,front[front.length-1][1]]];
  lathe(o,0,0,[[b,0],[R-.3,0],[R,.3],[R,fl],[seat,fl+sd],[seat,W-fl-sd],[R,W-fl],...front,...back],64);
  if(front.length>2){const n=/(\d+) Spokes/.test(s)?+RegExp.$1:6,w=Math.max(1.8,D*.07);for(let i=0;i<n;i++){const a=i/n*2*Math.PI,c=Math.cos(a),q=Math.sin(a);ext(o,[[hub-.4,-w/2],[ro+.3,-w/2],[ro+.3,w/2],[hub-.4,w/2]],dish*.65+.2,(x,y,z)=>[x*c-y*q,x*q+y*c,W-dish-.2+z])}}
- if(axle&&!pin)ext(o,circ(0,0,3.5,48),W-(front.length>2?.4:0),flat3(0),[new THREE.Path(cross(2.45,1).reverse().map(p=>new THREE.Vector2(...p)))]);return o}
+ if(axle&&!pin)ext(o,circ(0,0,3.5,48),W-(front.length>2?.4:0),flat3(0),[new THREE.Path(holeX().reverse().map(p=>new THREE.Vector2(...p)))]);return o}
 function tyre([D,W,d,w],s){const o=[],{R:r,fl,sd,seat}=rim(d,w),R=D/2;if(R<r+1)return null;const gap=w-2*fl-.3,c=W/2,g=Math.min(gap,W-.2)/2,i=seat-.1,lip=Math.max(i+.3,r+.3),tr=!/Slick|Smooth|Solid/.test(s)&&R-r>2.5,td=tr?Math.min(1.6,(R-r)*.2):0,O=R-td,ch=Math.min(1.2,W*.15,(O-lip)*.5),gi=Math.max(.4,g-sd),half=[];
  const top=[[i,c+gi],[Math.min(r,i+sd),c+g]];if(W/2>g+.15)top.push([lip,c+g],[lip,W]);else top.push([r,W]);top.push([O-ch,W],[O,W-ch]);
  const low=top.map(([a,z])=>[a,W-z]).reverse();lathe(o,0,0,[...low,...top],80);
