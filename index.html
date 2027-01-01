@@ -356,7 +356,7 @@ all('[data-d]').forEach(b=>b.onclick=async()=>{if(!G)return;const m=$('dlmsg');b
 // Catálogo do Rebrickable em catalogo/: sets.json, cores.json e 32 arquivos de peças, buscados só quando preciso.
 const CAT={};let cur=null,catReady=null,asked=0;const setSay=t=>$('setmsg').textContent=t||'';
 const getJ=async f=>{const r=await fetch('catalogo/'+f);if(!r.ok)throw new Error(f+' '+r.status);return r.json()},shard=s=>{let v=0;for(const c of s)v=(v*31+c.charCodeAt(0))%65521;return v%32};
-// gasto medido: cada forma foi fatiada a 0,16 mm, 2 paredes e 15% de preenchimento; pesos.json guarda mm³ de plástico
+// gasto medido: cada forma foi fatiada a 0,16 mm, 3 paredes e 15% de preenchimento (as menos usadas são estimadas pelo volume e pela área); pesos.json guarda mm³ de plástico
 let WT=null,WP=null;const loadW=()=>WP??=getJ('pesos.json').then(w=>WT=w).catch(e=>{WP=null;throw e});
 const grams=l=>{const v=typeof l.gi==='number'?WT?.g[l.gi]:WT?.n[typeof l.gi==='string'?l.gi:l.name];return(v||0)/1000*(FLEX.test(l.name)?1.24:1.235)};
 const PREP=420,speed=t=>{const f=PR[$('prt').value]?.[7];return f?.[t?1:0]||f?.[0]||1},secs=l=>{const v=typeof l.gi==='number'?WT?.sg[l.gi]:WT?.sn[typeof l.gi==='string'?l.gi:l.name];return(v||0)*speed(FLEX.test(l.name))};
